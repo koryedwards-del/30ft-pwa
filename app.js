@@ -1,10 +1,29 @@
 const ALL_BELLS = [9, 13, 18, 26, 35, 44, 53, 62, 70];
 
 const MOVEMENTS = [
-  { name: 'GOBLET SQUAT', unlock: 0 },
-  { name: 'TWO HAND OVERHEAD PRESS', unlock: 300 },
-  { name: 'TWO HAND SWING', unlock: 600 },
+  {
+    name: 'GOBLET SQUAT',
+    unlock: 0,
+    step: 1,
+    blurb: 'Foundation — posterior chain, brace, full body. Start here.',
+  },
+  {
+    name: 'SQUAT CLEAN & PRESS',
+    unlock: 300,
+    step: 2,
+    blurb: 'Squat, clean to chest, press overhead. The advance.',
+  },
+  {
+    name: 'TWO HAND SWING',
+    unlock: 600,
+    step: 3,
+    blurb: 'Hinge power when the chain is ready.',
+  },
 ];
+
+const MOVEMENT_ALIASES = {
+  'TWO HAND OVERHEAD PRESS': 'SQUAT CLEAN & PRESS',
+};
 
 const store = {
   sessions: [],
@@ -30,6 +49,23 @@ function cumulativeScore() {
   return store.sessions.reduce((sum, s) => sum + sessionScore(s), 0);
 }
 
+function normalizeMovement(name) {
+  return MOVEMENT_ALIASES[name] || name;
+}
+
+function nextUnlock() {
+  const total = cumulativeScore();
+  return MOVEMENTS.find((m) => m.unlock > total) || null;
+}
+
+function ensureValidMovement() {
+  store.selectedMovement = normalizeMovement(store.selectedMovement);
+  const unlocked = unlockedMovements();
+  if (!unlocked.some((m) => m.name === store.selectedMovement)) {
+    store.selectedMovement = unlocked[0]?.name || 'GOBLET SQUAT';
+  }
+}
+
 function sessionScore(session) {
   return score(session.weightLbs, session.timeSeconds);
 }
@@ -39,10 +75,16 @@ function load() {
     const bells = localStorage.getItem('30ft_ownedBells');
     if (bells) store.ownedBells = bells.split(',').map(Number).filter(Boolean);
     const raw = localStorage.getItem('30ft_sessions');
-    if (raw) store.sessions = JSON.parse(raw);
+    if (raw) {
+      store.sessions = JSON.parse(raw).map((s) => ({
+        ...s,
+        movement: normalizeMovement(s.movement),
+      }));
+    }
   } catch (e) {
     console.error(e);
   }
+  ensureValidMovement();
 }
 
 function saveSessions() {
@@ -232,6 +274,8 @@ function renderWorkout() {
   const displayScore = store.isRunning ? live : store.savedScore;
   const displaySeconds = store.isRunning ? store.elapsedSeconds : store.savedElapsed;
   const unlocked = unlockedMovements();
+  const total = cumulativeScore();
+  const next = nextUnlock();
   const scoreStr = displayScore > 0 && displayScore < 1000 ? String(displayScore) : '—';
 
   document.getElementById('workoutScreen').innerHTML = `
@@ -239,6 +283,17 @@ function renderWorkout() {
       <p class="eyebrow">30 FOR TIME</p>
       <h1>WORKOUT</h1>
     </div>
+
+    ${next ? `
+    <div class="progress-card">
+      <p class="progress-label">NEXT UNLOCK · ${next.name}</p>
+      <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(100, (total / next.unlock) * 100)}%"></div></div>
+      <p class="progress-meta">${total} / ${next.unlock} cumulative 30FT score</p>
+    </div>` : `
+    <div class="progress-card complete">
+      <p class="progress-label">ALL MOVEMENTS UNLOCKED</p>
+      <p class="progress-meta">30 reps for time — any move</p>
+    </div>`}
 
     <p class="section-label">SELECT BELL</p>
     <div class="bell-row">
@@ -268,11 +323,22 @@ function renderWorkout() {
       </div>
       ${store.dropdownOpen ? `
         <div class="movement-menu">
-          ${unlocked.map((m) => `
-            <button type="button" class="${store.selectedMovement === m.name ? 'selected' : ''}" data-movement="${m.name}">
+          ${MOVEMENTS.map((m) => {
+            const isUnlocked = total >= m.unlock;
+            const isSelected = store.selectedMovement === m.name;
+            if (!isUnlocked) {
+              return `
+            <div class="movement-row locked">
+              <span>${m.name}</span>
+              <span class="unlock-hint">${m.unlock} score</span>
+            </div>`;
+            }
+            return `
+            <button type="button" class="${isSelected ? 'selected' : ''}" data-movement="${m.name}">
               ${m.name}
-              ${store.selectedMovement === m.name ? '<span class="dot"></span>' : ''}
-            </button>`).join('')}
+              ${isSelected ? '<span class="dot"></span>' : ''}
+            </button>`;
+          }).join('')}
         </div>` : ''}
       <div class="elapsed-row">
         <span class="elapsed-label">ELAPSED TIME</span>
@@ -381,6 +447,44 @@ function renderHistory() {
   });
 }
 
+function renderGuide() {
+  const total = cumulativeScore();
+  document.getElementById('guideContent').innerHTML = `
+    <div class="guide-block">
+      <p class="section-label">WHAT IS 30FT</p>
+      <p class="guide-text">Pick a bell. Do <strong>30 reps for time</strong>. One score tells you if you're getting stronger — heavier or faster, the number goes up.</p>
+      <p class="guide-formula">Score = (weight × 300) ÷ seconds</p>
+    </div>
+    <div class="guide-block">
+      <p class="section-label">THE PROGRESSION</p>
+      <p class="guide-text">Build the rep first. Unlock the next move when your cumulative score shows you've put in the work.</p>
+      ${MOVEMENTS.map((m) => {
+        const isUnlocked = total >= m.unlock;
+        return `
+        <div class="guide-step${isUnlocked ? ' unlocked' : ''}">
+          <div class="guide-step-head">
+            <span class="guide-step-num">${m.step}</span>
+            <span class="guide-step-name">${m.name}</span>
+            ${m.unlock ? `<span class="guide-step-score">${isUnlocked ? 'UNLOCKED' : `${m.unlock} score`}</span>` : '<span class="guide-step-score">START</span>'}
+          </div>
+          <p class="guide-step-blurb">${m.blurb}</p>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="guide-block">
+      <p class="section-label">WHY GOBLET SQUAT FIRST</p>
+      <p class="guide-text">One bell, a lot of muscles — especially the <strong>posterior chain</strong>, where most people are weak. Legs, glutes, back, core. That's the point of kettlebells.</p>
+    </div>
+    <div class="guide-block">
+      <p class="section-label">THE ADVANCE</p>
+      <p class="guide-text"><strong>Squat clean &amp; press</strong> — squat down, clean the bell to your chest, stand, press overhead. Same bell. Slow and controlled. Then do it 30 times for time.</p>
+    </div>
+    <div class="guide-block">
+      <p class="section-label">ONE RULE</p>
+      <p class="guide-text">Change one thing per session — more weight, a new move, or chasing time. Not all three.</p>
+    </div>`;
+}
+
 function renderSettings() {
   document.getElementById('settingsGrid').innerHTML = ALL_BELLS.map((w) => `
     <button type="button" class="bell-grid-btn${store.ownedBells.includes(w) ? ' selected' : ''}" data-weight="${w}">
@@ -404,6 +508,7 @@ function showTab(tab) {
     b.classList.toggle('active', b.dataset.tab === tab);
   });
   if (tab === 'history') renderHistory();
+  if (tab === 'guide') renderGuide();
   if (tab === 'settings') renderSettings();
   if (tab === 'workout') renderWorkout();
 }
@@ -411,6 +516,7 @@ function showTab(tab) {
 function renderAll() {
   renderWorkout();
   renderHistory();
+  renderGuide();
   renderSettings();
 }
 
