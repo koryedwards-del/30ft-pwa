@@ -1,0 +1,24 @@
+{
+  "name": "30 For Time",
+  "short_name": "30FT",
+  "description": "Kettlebell workload tracker — score your sets on the 30-rep scale.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#171c29",
+  "theme_color": "#00ff88",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,0 +1,456 @@
+const ALL_BELLS = [9, 13, 18, 26, 35, 44, 53, 62, 70];
+
+const MOVEMENTS = [
+  { name: 'GOBLET SQUAT', unlock: 0 },
+  { name: 'TWO HAND OVERHEAD PRESS', unlock: 300 },
+  { name: 'TWO HAND SWING', unlock: 600 },
+];
+
+const store = {
+  sessions: [],
+  ownedBells: [],
+  selectedBell: 0,
+  selectedMovement: 'GOBLET SQUAT',
+  isRunning: false,
+  elapsedSeconds: 0,
+  savedElapsed: 0,
+  savedScore: 0,
+  dropdownOpen: false,
+  showPostSession: false,
+  timerId: null,
+  wakeLock: null,
+};
+
+function score(weight, seconds, movementCount = 1) {
+  if (!seconds || seconds <= 0) return 0;
+  return Math.floor((weight * 300 * movementCount) / seconds);
+}
+
+function cumulativeScore() {
+  return store.sessions.reduce((sum, s) => sum + sessionScore(s), 0);
+}
+
+function sessionScore(session) {
+  return score(session.weightLbs, session.timeSeconds);
+}
+
+function load() {
+  try {
+    const bells = localStorage.getItem('30ft_ownedBells');
+    if (bells) store.ownedBells = bells.split(',').map(Number).filter(Boolean);
+    const raw = localStorage.getItem('30ft_sessions');
+    if (raw) store.sessions = JSON.parse(raw);
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function saveSessions() {
+  localStorage.setItem('30ft_sessions', JSON.stringify(store.sessions));
+}
+
+function saveBells() {
+  localStorage.setItem('30ft_ownedBells', store.ownedBells.join(','));
+  localStorage.setItem('30ft_onboarding', '1');
+}
+
+function hasOnboarding() {
+  return localStorage.getItem('30ft_onboarding') === '1' && store.ownedBells.length > 0;
+}
+
+function unlockedMovements() {
+  const total = cumulativeScore();
+  return MOVEMENTS.filter((m) => total >= m.unlock);
+}
+
+function formatElapsed(seconds) {
+  if (!seconds) return '—:——';
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+function formatDate(d) {
+  return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+function formatTime(d) {
+  return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+}
+
+function kettlebellHTML(weight, dim) {
+  return `
+    <div class="kb-icon${dim ? ' dim' : ''}">
+      <img src="images/kettlebell.svg" alt="" aria-hidden="true" />
+      <div class="kb-weight">
+        <span class="num">${weight}</span>
+        <span class="unit">LB</span>
+      </div>
+    </div>`;
+}
+
+async function requestWakeLock() {
+  try {
+    if ('wakeLock' in navigator) {
+      store.wakeLock = await navigator.wakeLock.request('screen');
+    }
+  } catch (e) {}
+}
+
+function releaseWakeLock() {
+  if (store.wakeLock) {
+    store.wakeLock.release().catch(() => {});
+    store.wakeLock = null;
+  }
+}
+
+function startTimer() {
+  store.elapsedSeconds = 0;
+  store.savedElapsed = 0;
+  store.savedScore = 0;
+  store.showPostSession = false;
+  store.isRunning = true;
+  store.dropdownOpen = false;
+  requestWakeLock();
+  store.timerId = setInterval(() => {
+    store.elapsedSeconds += 1;
+    renderWorkout();
+  }, 1000);
+  renderWorkout();
+}
+
+function stopTimer() {
+  store.isRunning = false;
+  clearInterval(store.timerId);
+  store.timerId = null;
+  releaseWakeLock();
+  if (store.elapsedSeconds <= 0) {
+    renderWorkout();
+    return;
+  }
+  store.savedElapsed = store.elapsedSeconds;
+  store.savedScore = score(store.selectedBell, store.elapsedSeconds);
+  const unlocked = unlockedMovements();
+  if (unlocked.length > 1) {
+    store.showPostSession = true;
+  } else {
+    saveSession();
+  }
+  renderWorkout();
+}
+
+function saveSession() {
+  store.sessions.unshift({
+    id: crypto.randomUUID(),
+    date: new Date().toISOString(),
+    movement: store.selectedMovement,
+    weightLbs: store.selectedBell,
+    timeSeconds: store.savedElapsed,
+  });
+  saveSessions();
+  store.elapsedSeconds = 0;
+  store.showPostSession = false;
+  renderAll();
+}
+
+function deleteSession(id) {
+  store.sessions = store.sessions.filter((s) => s.id !== id);
+  saveSessions();
+  renderHistory();
+  renderSettings();
+  renderWorkout();
+}
+
+function toggleOwnedBell(weight) {
+  const set = new Set(store.ownedBells);
+  if (set.has(weight)) {
+    if (set.size > 1) set.delete(weight);
+  } else {
+    set.add(weight);
+  }
+  store.ownedBells = [...set].sort((a, b) => a - b);
+  saveBells();
+  if (!store.ownedBells.includes(store.selectedBell)) {
+    store.selectedBell = store.ownedBells[0] || 0;
+  }
+  renderSettings();
+  renderWorkout();
+}
+
+function renderOnboarding() {
+  const el = document.getElementById('onboarding');
+  const selected = new Set(
+    store.ownedBells.length ? store.ownedBells : []
+  );
+
+  el.innerHTML = `
+    <div class="page-header">
+      <p class="eyebrow">30 FOR TIME</p>
+      <h1>CHOOSE YOUR<br />KETTLEBELLS</h1>
+    </div>
+    <p class="subtitle">Select the bells you own. You can update this anytime in settings.</p>
+    <div class="bell-grid" id="onboardGrid">
+      ${ALL_BELLS.map((w) => `
+        <button type="button" class="bell-grid-btn${selected.has(w) ? ' selected' : ''}" data-weight="${w}">
+          ${kettlebellHTML(w, !selected.has(w))}
+          <span class="label">${w} LB</span>
+        </button>`).join('')}
+    </div>
+    <button type="button" class="done-btn ${selected.size ? 'ready' : 'disabled'}" id="onboardDone" ${selected.size ? '' : 'disabled'}>
+      ${selected.size ? 'DONE' : 'SELECT A BELL'}
+    </button>`;
+
+  const pending = new Set(selected);
+  el.querySelector('#onboardGrid').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-weight]');
+    if (!btn) return;
+    const w = Number(btn.dataset.weight);
+    if (pending.has(w)) pending.delete(w);
+    else pending.add(w);
+    store.ownedBells = [...pending].sort((a, b) => a - b);
+    renderOnboarding();
+  });
+
+  el.querySelector('#onboardDone')?.addEventListener('click', () => {
+    if (!store.ownedBells.length) return;
+    saveBells();
+    store.selectedBell = store.ownedBells[0];
+    el.classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    initTabs();
+    initSettingsActions();
+    renderAll();
+  });
+}
+
+function renderWorkout() {
+  if (!store.selectedBell && store.ownedBells.length) {
+    store.selectedBell = store.ownedBells[0];
+  }
+
+  const live = score(store.selectedBell, store.elapsedSeconds);
+  const displayScore = store.isRunning ? live : store.savedScore;
+  const displaySeconds = store.isRunning ? store.elapsedSeconds : store.savedElapsed;
+  const unlocked = unlockedMovements();
+  const scoreStr = displayScore > 0 && displayScore < 1000 ? String(displayScore) : '—';
+
+  document.getElementById('workoutScreen').innerHTML = `
+    <div class="page-header">
+      <p class="eyebrow">30 FOR TIME</p>
+      <h1>WORKOUT</h1>
+    </div>
+
+    <p class="section-label">SELECT BELL</p>
+    <div class="bell-row">
+      ${store.ownedBells.map((w) => `
+        <button type="button" class="bell-btn${store.selectedBell === w ? ' selected' : ''}" data-bell="${w}">
+          ${kettlebellHTML(w, store.selectedBell !== w)}
+          <span class="label">${w} LB</span>
+        </button>`).join('')}
+    </div>
+
+    <p class="section-label">PREVIEW</p>
+    <div class="preview-card">
+      <div class="card-date">
+        <span class="day">${formatDate(new Date())}</span>
+        <span class="time">${formatTime(new Date())}</span>
+      </div>
+      <div class="card-main">
+        ${kettlebellHTML(store.selectedBell, false)}
+        <button type="button" class="movement-picker" id="toggleMovement">
+          <span>${store.selectedMovement}</span>
+          <span class="chev">${store.dropdownOpen ? '▲' : '▼'}</span>
+        </button>
+        <div class="score-block">
+          <div class="score-label">30FT SCORE</div>
+          <div class="score-value${displayScore > 0 ? '' : ' dim'}">${scoreStr}</div>
+        </div>
+      </div>
+      ${store.dropdownOpen ? `
+        <div class="movement-menu">
+          ${unlocked.map((m) => `
+            <button type="button" class="${store.selectedMovement === m.name ? 'selected' : ''}" data-movement="${m.name}">
+              ${m.name}
+              ${store.selectedMovement === m.name ? '<span class="dot"></span>' : ''}
+            </button>`).join('')}
+        </div>` : ''}
+      <div class="elapsed-row">
+        <span class="elapsed-label">ELAPSED TIME</span>
+        <span class="elapsed-value${displaySeconds > 0 ? '' : ' dim'}">${formatElapsed(displaySeconds)}</span>
+      </div>
+    </div>
+
+    <button type="button" class="action-btn ${store.isRunning ? 'stop' : 'start'}" id="toggleTimer">
+      ${store.isRunning ? 'STOP' : 'START'}
+    </button>
+
+    ${store.showPostSession && unlocked.length > 1 ? `
+      <div class="post-panel">
+        <p class="section-label">MOVEMENTS COMPLETED</p>
+        <div class="count-row" id="movementCounts">
+          ${unlocked.map((_, i) => {
+            const n = i + 1;
+            return `<button type="button" data-count="${n}" class="${n === 1 ? 'selected' : ''}">${n}</button>`;
+          }).join('')}
+        </div>
+        <p class="section-label">DO ANOTHER ROUND?</p>
+        <div class="round-row">
+          <button type="button" class="yes" id="anotherYes">YES</button>
+          <button type="button" class="no" id="anotherNo">NO</button>
+        </div>
+      </div>` : ''}
+  `;
+
+  document.getElementById('workoutScreen').querySelector('[data-bell]')?.closest('.bell-row')
+    ?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-bell]');
+      if (!btn || store.isRunning) return;
+      store.selectedBell = Number(btn.dataset.bell);
+      renderWorkout();
+    });
+
+  document.getElementById('toggleMovement')?.addEventListener('click', () => {
+    if (store.isRunning) return;
+    store.dropdownOpen = !store.dropdownOpen;
+    renderWorkout();
+  });
+
+  document.getElementById('workoutScreen').querySelectorAll('[data-movement]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      store.selectedMovement = btn.dataset.movement;
+      store.dropdownOpen = false;
+      renderWorkout();
+    });
+  });
+
+  document.getElementById('toggleTimer')?.addEventListener('click', () => {
+    store.isRunning ? stopTimer() : startTimer();
+  });
+
+  document.getElementById('movementCounts')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-count]');
+    if (!btn) return;
+    saveSession();
+  });
+
+  document.getElementById('anotherYes')?.addEventListener('click', () => {
+    store.showPostSession = false;
+    startTimer();
+  });
+
+  document.getElementById('anotherNo')?.addEventListener('click', () => {
+    store.showPostSession = false;
+    renderWorkout();
+  });
+}
+
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  if (!store.sessions.length) {
+    list.innerHTML = '<p class="history-empty">No sessions yet.<br />Complete a workout to see your history.</p>';
+    return;
+  }
+
+  list.innerHTML = store.sessions.map((s, i) => {
+    const d = new Date(s.date);
+    const sc = sessionScore(s);
+    return `
+      <li class="history-card${i === 0 ? ' latest' : ''}">
+        <div class="card-date">
+          <span class="day">${formatDate(d)}</span>
+          <span class="time">${formatTime(d)}</span>
+        </div>
+        <div class="card-main">
+          ${kettlebellHTML(s.weightLbs, i !== 0)}
+          <span style="font-size:15px;font-weight:700;letter-spacing:0.06em;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${s.movement}</span>
+          <div class="score-block">
+            <div class="score-label">30FT SCORE</div>
+            <div class="score-value">${sc}</div>
+          </div>
+        </div>
+        <div class="elapsed-row">
+          <span class="elapsed-label">ELAPSED TIME</span>
+          <span class="elapsed-value">${formatElapsed(s.timeSeconds)}</span>
+        </div>
+        <button type="button" style="margin-top:12px;font-size:12px;color:#ff6464;letter-spacing:0.1em" data-delete="${s.id}">DELETE</button>
+      </li>`;
+  }).join('');
+
+  list.querySelectorAll('[data-delete]').forEach((btn) => {
+    btn.addEventListener('click', () => deleteSession(btn.dataset.delete));
+  });
+}
+
+function renderSettings() {
+  document.getElementById('settingsGrid').innerHTML = ALL_BELLS.map((w) => `
+    <button type="button" class="bell-grid-btn${store.ownedBells.includes(w) ? ' selected' : ''}" data-weight="${w}">
+      ${kettlebellHTML(w, !store.ownedBells.includes(w))}
+      <span class="label">${w} LB</span>
+    </button>`).join('');
+
+  document.getElementById('settingsGrid').onclick = (e) => {
+    const btn = e.target.closest('[data-weight]');
+    if (btn) toggleOwnedBell(Number(btn.dataset.weight));
+  };
+
+  document.getElementById('totalSessions').textContent = String(store.sessions.length);
+  document.getElementById('cumulativeScore').textContent = String(cumulativeScore());
+}
+
+function showTab(tab) {
+  document.querySelectorAll('.screen').forEach((s) => s.classList.add('hidden'));
+  document.getElementById(`${tab}Screen`).classList.remove('hidden');
+  document.querySelectorAll('.tab-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.tab === tab);
+  });
+  if (tab === 'history') renderHistory();
+  if (tab === 'settings') renderSettings();
+  if (tab === 'workout') renderWorkout();
+}
+
+function renderAll() {
+  renderWorkout();
+  renderHistory();
+  renderSettings();
+}
+
+function initTabs() {
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => showTab(btn.dataset.tab));
+  });
+}
+
+function initSettingsActions() {
+  document.getElementById('clearSessions').addEventListener('click', () => {
+    if (!store.sessions.length || !confirm('Clear all sessions?')) return;
+    store.sessions = [];
+    saveSessions();
+    renderAll();
+  });
+}
+
+function registerSW() {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibility.hidden) releaseWakeLock();
+  else if (store.isRunning) requestWakeLock();
+});
+
+load();
+
+if (hasOnboarding()) {
+  document.getElementById('onboarding').classList.add('hidden');
+  if (!store.selectedBell) store.selectedBell = store.ownedBells[0];
+  initTabs();
+  initSettingsActions();
+  renderAll();
+  registerSW();
+} else {
+  document.getElementById('app').classList.add('hidden');
+  renderOnboarding();
+  registerSW();
+}
