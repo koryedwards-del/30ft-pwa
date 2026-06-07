@@ -7,7 +7,7 @@ alwaysApply: true
 
 - Full map: `~/operatingmanual/PROJECTS.md`
 - This repo: **30 For Time** kettlebell PWA — vanilla HTML/JS, localStorage only
-- Host: GitHub Pages → https://koryedwards-del.github.io/30ft-pwa/
+- Host: GitHub Pages → https://koryedwards-del.github.io/pwa-30ft/
 - No backend, no Render, no Resend
 
 Push to `main` deploys via GitHub Pages.
