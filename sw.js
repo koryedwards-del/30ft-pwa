@@ -1,4 +1,4 @@
-const CACHE = 'pwa-30ft-v1';
+const CACHE = 'pwa-30ft-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const ASSETS = [
   './styles.css',
   './manifest.json',
   './images/kettlebell.svg',
+  './images/dumbbell.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
 ];

@@ -196,6 +196,7 @@ button {
   gap: 8px;
   align-items: baseline;
   margin-bottom: 16px;
+  flex-wrap: wrap;
 }
 
 .card-date .day {
@@ -479,6 +480,66 @@ button {
 .action-btn.stop {
   background: var(--red);
   color: #fff;
+}
+
+.action-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.equipment-toggle {
+  display: flex;
+  gap: 8px;
+  padding: 0 20px;
+  margin-bottom: 8px;
+}
+
+.equipment-toggle.onboarding-toggle {
+  margin-bottom: 28px;
+}
+
+.equipment-toggle.guide-toggle {
+  padding: 0;
+  margin-bottom: 10px;
+}
+
+.equip-btn {
+  flex: 1;
+  height: 44px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted);
+}
+
+.equip-btn.selected {
+  border-color: var(--green);
+  background: rgba(0, 255, 136, 0.12);
+  color: var(--green);
+}
+
+.guide-equip-note {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.workout-empty {
+  padding: 0 20px 32px;
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.equip-tag {
+  margin-left: auto;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--muted);
 }
 
 .post-panel {
