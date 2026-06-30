@@ -1,7 +1,7 @@
 {
   "name": "30 For Time",
   "short_name": "30FT",
-  "description": "Kettlebell workload tracker — score your sets on the 30-rep scale.",
+  "description": "Kettlebell workload tracker — chair squat to goblet squat to push press on the rep-for-time scale.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#171c29",
