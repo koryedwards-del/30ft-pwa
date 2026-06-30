@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240" fill="none">
+  <rect width="200" height="160" fill="#8a9099"/>
+  <rect y="160" width="200" height="80" fill="#6b717a"/>
+  <rect x="118" y="168" width="28" height="36" rx="4" fill="#3d4550"/>
+  <ellipse cx="132" cy="210" rx="18" ry="6" fill="#2a3038"/>
+  <!-- figure hinged over bell -->
+  <circle cx="100" cy="88" r="11" fill="#d4a574"/>
+  <rect x="82" y="98" width="36" height="28" rx="5" fill="#1e3a5f" transform="rotate(35 100 112)"/>
+  <rect x="78" y="118" width="10" height="34" rx="3" fill="#1e3a5f" transform="rotate(10 83 118)"/>
+  <rect x="108" y="118" width="10" height="34" rx="3" fill="#1e3a5f" transform="rotate(-5 113 118)"/>
+  <rect x="74" y="148" width="14" height="8" rx="3" fill="#fff"/>
+  <rect x="106" y="150" width="14" height="8" rx="3" fill="#fff"/>
+  <!-- arms reaching down -->
+  <rect x="88" y="118" width="7" height="32" rx="3" fill="#1e3a5f"/>
+  <rect x="105" y="118" width="7" height="32" rx="3" fill="#1e3a5f"/>
+  <!-- bell on floor -->
+  <ellipse cx="100" cy="158" rx="16" ry="11" fill="#00ff88"/>
+  <rect x="93" y="148" width="14" height="9" rx="2" fill="#00ff88"/>
+  <path d="M84 158 Q100 140 116 158" stroke="#00cc6a" stroke-width="3" fill="none"/>
+</svg>

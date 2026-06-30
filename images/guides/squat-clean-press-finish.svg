@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240" fill="none">
+  <rect width="200" height="160" fill="#8a9099"/>
+  <rect y="160" width="200" height="80" fill="#6b717a"/>
+  <rect x="118" y="168" width="28" height="36" rx="4" fill="#3d4550"/>
+  <ellipse cx="132" cy="210" rx="18" ry="6" fill="#2a3038"/>
+  <!-- figure standing, arms overhead -->
+  <circle cx="100" cy="68" r="11" fill="#d4a574"/>
+  <rect x="88" y="78" width="24" height="36" rx="4" fill="#1e3a5f"/>
+  <rect x="84" y="84" width="32" height="6" rx="2" fill="#fff" opacity="0.9"/>
+  <rect x="84" y="112" width="10" height="42" rx="3" fill="#1e3a5f"/>
+  <rect x="106" y="112" width="10" height="42" rx="3" fill="#1e3a5f"/>
+  <rect x="80" y="152" width="14" height="8" rx="3" fill="#fff"/>
+  <rect x="106" y="152" width="14" height="8" rx="3" fill="#fff"/>
+  <!-- arms extended up -->
+  <rect x="94" y="38" width="7" height="44" rx="3" fill="#1e3a5f"/>
+  <rect x="99" y="38" width="7" height="44" rx="3" fill="#1e3a5f"/>
+  <!-- kettlebell overhead -->
+  <ellipse cx="100" cy="32" rx="14" ry="10" fill="#00ff88"/>
+  <rect x="94" y="22" width="12" height="8" rx="2" fill="#00ff88"/>
+  <path d="M88 32 Q100 16 112 32" stroke="#00cc6a" stroke-width="3" fill="none"/>
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240" fill="none">
+  <rect width="200" height="160" fill="#8a9099"/>
+  <rect y="160" width="200" height="80" fill="#6b717a"/>
+  <rect x="118" y="168" width="28" height="36" rx="4" fill="#3d4550"/>
+  <ellipse cx="132" cy="210" rx="18" ry="6" fill="#2a3038"/>
+  <rect x="14" y="188" width="10" height="22" rx="2" fill="#4a5560"/>
+  <ellipse cx="19" cy="214" rx="8" ry="3" fill="#3d4550"/>
+  <!-- figure in squat -->
+  <circle cx="100" cy="98" r="11" fill="#d4a574"/>
+  <rect x="78" y="108" width="44" height="22" rx="6" fill="#1e3a5f" transform="rotate(-8 100 119)"/>
+  <rect x="68" y="124" width="12" height="28" rx="3" fill="#1e3a5f" transform="rotate(25 74 124)"/>
+  <rect x="120" y="124" width="12" height="28" rx="3" fill="#1e3a5f" transform="rotate(-25 126 124)"/>
+  <rect x="72" y="146" width="14" height="8" rx="3" fill="#fff" transform="rotate(10 79 150)"/>
+  <rect x="114" y="146" width="14" height="8" rx="3" fill="#fff" transform="rotate(-10 121 150)"/>
+  <!-- arms extended forward -->
+  <rect x="48" y="112" width="28" height="7" rx="3" fill="#1e3a5f"/>
+  <rect x="124" y="112" width="28" height="7" rx="3" fill="#1e3a5f"/>
+  <!-- kettlebell at chest -->
+  <ellipse cx="100" cy="122" rx="14" ry="10" fill="#00ff88"/>
+  <rect x="94" y="112" width="12" height="8" rx="2" fill="#00ff88"/>
+  <path d="M88 122 Q100 106 112 122" stroke="#00cc6a" stroke-width="3" fill="none"/>
+</svg>

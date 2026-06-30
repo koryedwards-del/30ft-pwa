@@ -1,4 +1,4 @@
-const CACHE = 'pwa-30ft-v1';
+const CACHE = 'pwa-30ft-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,12 @@ const ASSETS = [
   './styles.css',
   './manifest.json',
   './images/kettlebell.svg',
+  './images/guides/goblet-squat-start.svg',
+  './images/guides/goblet-squat-finish.svg',
+  './images/guides/squat-clean-press-start.svg',
+  './images/guides/squat-clean-press-finish.svg',
+  './images/guides/two-hand-swing-start.svg',
+  './images/guides/two-hand-swing-finish.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
 ];

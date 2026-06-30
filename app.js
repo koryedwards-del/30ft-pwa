@@ -6,18 +6,81 @@ const MOVEMENTS = [
     unlock: 0,
     step: 1,
     blurb: 'Foundation — posterior chain, brace, full body. Start here.',
+    guide: {
+      start: {
+        label: 'Standing Position',
+        image: 'images/guides/goblet-squat-start.svg',
+        cues: [
+          'Stand with feet slightly wider than shoulder width.',
+          'Hold the bell at chest height, elbows tucked in.',
+          'Keep your back straight and core braced.',
+        ],
+      },
+      finish: {
+        label: 'Bottom Position',
+        image: 'images/guides/goblet-squat-finish.svg',
+        cues: [
+          'Push your hips back and lower your body.',
+          'Sit between your heels, elbows inside your knees.',
+          'Keep your chest up and look straight ahead.',
+          'Drive through your heels to stand back up.',
+        ],
+      },
+    },
   },
   {
     name: 'SQUAT CLEAN & PRESS',
     unlock: 300,
     step: 2,
     blurb: 'Squat, clean to chest, press overhead. The advance.',
+    guide: {
+      start: {
+        label: 'Floor Position',
+        image: 'images/guides/squat-clean-press-start.svg',
+        cues: [
+          'Stand over the bell with feet shoulder-width apart.',
+          'Hinge at the hips and grip the handle with both hands.',
+          'Keep your back flat and chest up.',
+        ],
+      },
+      finish: {
+        label: 'Overhead Lockout',
+        image: 'images/guides/squat-clean-press-finish.svg',
+        cues: [
+          'Squat down, clean the bell to your chest, and stand.',
+          'Press the bell straight overhead to lockout.',
+          'Keep your core tight and biceps by your ears.',
+          'Lower with control and repeat.',
+        ],
+      },
+    },
   },
   {
     name: 'TWO HAND SWING',
     unlock: 600,
     step: 3,
     blurb: 'Hinge power when the chain is ready.',
+    guide: {
+      start: {
+        label: 'Hinge Position',
+        image: 'images/guides/two-hand-swing-start.svg',
+        cues: [
+          'Stand with feet slightly wider than shoulder width.',
+          'Hinge at the hips, back flat, knees slightly bent.',
+          'Grip the bell with both hands, arms loose.',
+        ],
+      },
+      finish: {
+        label: 'Top of Swing',
+        image: 'images/guides/two-hand-swing-finish.svg',
+        cues: [
+          'Snap your hips forward to drive the bell up.',
+          'Bell reaches chest height — arms stay straight.',
+          'Squeeze glutes at the top, core braced.',
+          'Let the bell fall back and hinge to repeat.',
+        ],
+      },
+    },
   },
 ];
 
@@ -447,6 +510,34 @@ function renderHistory() {
   });
 }
 
+function formPanelHTML(phase, panel) {
+  return `
+    <div class="form-panel">
+      <div class="form-panel-header">
+        <span class="form-phase">${phase}</span>
+        <span class="form-position">${panel.label}</span>
+      </div>
+      <div class="form-panel-visual">
+        <img src="${panel.image}" alt="${phase} — ${panel.label}" loading="lazy" />
+      </div>
+      <ul class="form-panel-cues">
+        ${panel.cues.map((c) => `<li>${c}</li>`).join('')}
+      </ul>
+    </div>`;
+}
+
+function movementGuideHTML(movement, isUnlocked) {
+  if (!movement.guide) return '';
+  return `
+    <div class="form-guide${isUnlocked ? '' : ' locked'}">
+      <p class="form-guide-title">${movement.name}</p>
+      <div class="form-guide-grid">
+        ${formPanelHTML('START', movement.guide.start)}
+        ${formPanelHTML('FINISH', movement.guide.finish)}
+      </div>
+    </div>`;
+}
+
 function renderGuide() {
   const total = cumulativeScore();
   document.getElementById('guideContent').innerHTML = `
@@ -482,6 +573,11 @@ function renderGuide() {
     <div class="guide-block">
       <p class="section-label">ONE RULE</p>
       <p class="guide-text">Change one thing per session — more weight, a new move, or chasing time. Not all three.</p>
+    </div>
+    <div class="guide-block">
+      <p class="section-label">FORM GUIDES</p>
+      <p class="guide-text">Each move has a start and finish position. Match these before you chase reps or time.</p>
+      ${MOVEMENTS.map((m) => movementGuideHTML(m, total >= m.unlock)).join('')}
     </div>`;
 }
 

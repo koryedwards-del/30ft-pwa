@@ -431,6 +431,117 @@ button {
   color: var(--muted);
 }
 
+.form-guide {
+  margin-top: 20px;
+}
+
+.form-guide.locked {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.form-guide-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--green);
+  margin-bottom: 10px;
+}
+
+.form-guide-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #2a3344;
+}
+
+.form-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: #3a4455;
+}
+
+.form-panel-header {
+  text-align: center;
+  padding: 10px 6px 8px;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.form-phase {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #fff;
+}
+
+.form-position {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.form-panel-visual {
+  flex: 1;
+  min-height: 140px;
+  background: #8a9099;
+  line-height: 0;
+}
+
+.form-panel-visual img {
+  width: 100%;
+  height: 100%;
+  min-height: 140px;
+  object-fit: cover;
+  display: block;
+}
+
+.form-panel-cues {
+  list-style: none;
+  padding: 10px 10px 12px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.form-panel-cues li {
+  position: relative;
+  padding-left: 10px;
+  font-size: 10px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.form-panel-cues li + li {
+  margin-top: 6px;
+}
+
+.form-panel-cues li::before {
+  content: '•';
+  position: absolute;
+  left: 0;
+  color: var(--green);
+  font-weight: 700;
+}
+
+@media (min-width: 420px) {
+  .form-panel-visual {
+    min-height: 180px;
+  }
+
+  .form-panel-visual img {
+    min-height: 180px;
+  }
+
+  .form-panel-cues li {
+    font-size: 11px;
+  }
+}
+
 .movement-menu button .dot {
   width: 6px;
   height: 6px;
