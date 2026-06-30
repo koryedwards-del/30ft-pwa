@@ -238,6 +238,14 @@ button {
   flex-shrink: 0;
 }
 
+.movement-picker .rep-target {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
 .score-block {
   text-align: right;
   min-width: 80px;

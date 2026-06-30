@@ -2,34 +2,39 @@ const ALL_BELLS = [9, 13, 18, 26, 35, 44, 53, 62, 70];
 
 const MOVEMENTS = [
   {
-    name: 'GOBLET SQUAT',
+    name: 'CHAIR SQUAT',
     unlock: 0,
     step: 1,
-    blurb: 'Foundation — posterior chain, brace, full body. Start here.',
+    reps: 34,
+    blurb: 'Sit to a chair and stand — 34 reps. Learn the squat pattern before you load up.',
   },
   {
-    name: 'SQUAT CLEAN & PRESS',
+    name: 'GOBLET SQUAT',
     unlock: 300,
     step: 2,
-    blurb: 'Squat, clean to chest, press overhead. The advance.',
+    reps: 30,
+    blurb: 'Bell at chest, squat deep. Legs, glutes, core — the foundation move.',
   },
   {
-    name: 'TWO HAND SWING',
+    name: 'GOBLET SQUAT + PUSH PRESS',
     unlock: 600,
     step: 3,
-    blurb: 'Hinge power when the chain is ready.',
+    reps: 30,
+    blurb: 'Squat with the bell, stand, press overhead. Legs and shoulders — almost all you need.',
   },
 ];
 
 const MOVEMENT_ALIASES = {
-  'TWO HAND OVERHEAD PRESS': 'SQUAT CLEAN & PRESS',
+  'TWO HAND OVERHEAD PRESS': 'GOBLET SQUAT + PUSH PRESS',
+  'SQUAT CLEAN & PRESS': 'GOBLET SQUAT + PUSH PRESS',
+  'TWO HAND SWING': 'GOBLET SQUAT + PUSH PRESS',
 };
 
 const store = {
   sessions: [],
   ownedBells: [],
   selectedBell: 0,
-  selectedMovement: 'GOBLET SQUAT',
+  selectedMovement: 'CHAIR SQUAT',
   isRunning: false,
   elapsedSeconds: 0,
   savedElapsed: 0,
@@ -40,9 +45,19 @@ const store = {
   wakeLock: null,
 };
 
-function score(weight, seconds, movementCount = 1) {
+function getMovement(name) {
+  const normalized = normalizeMovement(name);
+  return MOVEMENTS.find((m) => m.name === normalized) || MOVEMENTS[0];
+}
+
+function repMultiplier(reps) {
+  return reps * 10;
+}
+
+function score(weight, seconds, movementName = store.selectedMovement, movementCount = 1) {
   if (!seconds || seconds <= 0) return 0;
-  return Math.floor((weight * 300 * movementCount) / seconds);
+  const movement = getMovement(movementName);
+  return Math.floor((weight * repMultiplier(movement.reps) * movementCount) / seconds);
 }
 
 function cumulativeScore() {
@@ -62,12 +77,12 @@ function ensureValidMovement() {
   store.selectedMovement = normalizeMovement(store.selectedMovement);
   const unlocked = unlockedMovements();
   if (!unlocked.some((m) => m.name === store.selectedMovement)) {
-    store.selectedMovement = unlocked[0]?.name || 'GOBLET SQUAT';
+    store.selectedMovement = unlocked[0]?.name || 'CHAIR SQUAT';
   }
 }
 
 function sessionScore(session) {
-  return score(session.weightLbs, session.timeSeconds);
+  return score(session.weightLbs, session.timeSeconds, session.movement);
 }
 
 function load() {
@@ -171,7 +186,7 @@ function stopTimer() {
     return;
   }
   store.savedElapsed = store.elapsedSeconds;
-  store.savedScore = score(store.selectedBell, store.elapsedSeconds);
+  store.savedScore = score(store.selectedBell, store.elapsedSeconds, store.selectedMovement);
   const unlocked = unlockedMovements();
   if (unlocked.length > 1) {
     store.showPostSession = true;
@@ -270,12 +285,13 @@ function renderWorkout() {
     store.selectedBell = store.ownedBells[0];
   }
 
-  const live = score(store.selectedBell, store.elapsedSeconds);
+  const live = score(store.selectedBell, store.elapsedSeconds, store.selectedMovement);
   const displayScore = store.isRunning ? live : store.savedScore;
   const displaySeconds = store.isRunning ? store.elapsedSeconds : store.savedElapsed;
   const unlocked = unlockedMovements();
   const total = cumulativeScore();
   const next = nextUnlock();
+  const movement = getMovement(store.selectedMovement);
   const scoreStr = displayScore > 0 && displayScore < 1000 ? String(displayScore) : '—';
 
   document.getElementById('workoutScreen').innerHTML = `
@@ -292,7 +308,7 @@ function renderWorkout() {
     </div>` : `
     <div class="progress-card complete">
       <p class="progress-label">ALL MOVEMENTS UNLOCKED</p>
-      <p class="progress-meta">30 reps for time — any move</p>
+      <p class="progress-meta">34 or 30 reps for time — any move</p>
     </div>`}
 
     <p class="section-label">SELECT BELL</p>
@@ -314,6 +330,7 @@ function renderWorkout() {
         ${kettlebellHTML(store.selectedBell, false)}
         <button type="button" class="movement-picker" id="toggleMovement">
           <span>${store.selectedMovement}</span>
+          <span class="rep-target">${movement.reps} REPS</span>
           <span class="chev">${store.dropdownOpen ? '▲' : '▼'}</span>
         </button>
         <div class="score-block">
@@ -452,8 +469,8 @@ function renderGuide() {
   document.getElementById('guideContent').innerHTML = `
     <div class="guide-block">
       <p class="section-label">WHAT IS 30FT</p>
-      <p class="guide-text">Pick a bell. Do <strong>30 reps for time</strong>. One score tells you if you're getting stronger — heavier or faster, the number goes up.</p>
-      <p class="guide-formula">Score = (weight × 300) ÷ seconds</p>
+      <p class="guide-text">Pick a bell. Do your rep target <strong>for time</strong> — 34 chair squats to start, then 30 reps on loaded moves. One score tells you if you're getting stronger — heavier or faster, the number goes up.</p>
+      <p class="guide-formula">Score = (weight × reps × 10) ÷ seconds</p>
     </div>
     <div class="guide-block">
       <p class="section-label">THE PROGRESSION</p>
@@ -464,7 +481,7 @@ function renderGuide() {
         <div class="guide-step${isUnlocked ? ' unlocked' : ''}">
           <div class="guide-step-head">
             <span class="guide-step-num">${m.step}</span>
-            <span class="guide-step-name">${m.name}</span>
+            <span class="guide-step-name">${m.name} · ${m.reps} reps</span>
             ${m.unlock ? `<span class="guide-step-score">${isUnlocked ? 'UNLOCKED' : `${m.unlock} score`}</span>` : '<span class="guide-step-score">START</span>'}
           </div>
           <p class="guide-step-blurb">${m.blurb}</p>
@@ -472,12 +489,12 @@ function renderGuide() {
       }).join('')}
     </div>
     <div class="guide-block">
-      <p class="section-label">WHY GOBLET SQUAT FIRST</p>
-      <p class="guide-text">One bell, a lot of muscles — especially the <strong>posterior chain</strong>, where most people are weak. Legs, glutes, back, core. That's the point of kettlebells.</p>
+      <p class="section-label">WHY CHAIR SQUAT FIRST</p>
+      <p class="guide-text">No bell yet — just you and a chair. <strong>34 reps</strong> teaches the squat pattern: sit back, stand tall, repeat. Earn the goblet squat when your cumulative score shows you've put in the work.</p>
     </div>
     <div class="guide-block">
       <p class="section-label">THE ADVANCE</p>
-      <p class="guide-text"><strong>Squat clean &amp; press</strong> — squat down, clean the bell to your chest, stand, press overhead. Same bell. Slow and controlled. Then do it 30 times for time.</p>
+      <p class="guide-text"><strong>Goblet squat + push press</strong> — squat with the bell at your chest, stand, press overhead. Same bell, same 30 reps. Legs to squat, arms and shoulders to press — that combo covers a lot of what most people need.</p>
     </div>
     <div class="guide-block">
       <p class="section-label">ONE RULE</p>
